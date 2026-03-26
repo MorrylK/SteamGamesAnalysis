@@ -1,0 +1,32 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: steamdb_postgres_local
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: steamdb
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data_local:/var/lib/postgresql/data
+      - ./data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d steamdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data_local:
+  # Pour exécuter ce docker-compose :
+  # 1. Construisez l'image MariaDB si besoin :
+  #      docker build -t mariadb ./mariadb
+  # 2. Démarrez les services (en arrière-plan) :
+  #      docker-compose up -d
+  # 3. Vérifiez que tout fonctionne :
+  #      docker-compose ps
+  # 4. Pour arrêter les services :
+  #      docker-compose down

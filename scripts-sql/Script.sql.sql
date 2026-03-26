@@ -1,0 +1,197 @@
+-- CRÉATION DE LA TABLE PRINCIPALE
+drop table steam_games;
+CREATE TABLE steam_games (
+    app_id                   INTEGER PRIMARY KEY,
+    name                     VARCHAR(500),
+    release_date             DATE,
+    estimated_owners_min     INTEGER,
+    estimated_owners_max     INTEGER,
+    peak_ccu                 INTEGER,
+    required_age             SMALLINT,
+    price                    FLOAT,
+    discount                 FLOAT,
+    dlc_count                SMALLINT,
+    about_the_game           TEXT,
+    supported_languages      TEXT,
+    full_audio_languages     TEXT,
+    reviews                  TEXT,
+    header_image             TEXT,
+    website                  TEXT,
+    support_url              TEXT,
+    support_email            VARCHAR(255),
+    windows                  BOOLEAN,
+    mac                      BOOLEAN,
+    linux                    BOOLEAN,
+    metacritic_score         SMALLINT,
+    metacritic_url           TEXT,
+    user_score               FLOAT,
+    positive                 INTEGER,
+    negative                 INTEGER,
+    score_rank               FLOAT,
+    achievements             INTEGER,
+    recommendations          INTEGER,
+    notes                    TEXT,
+    avg_playtime_forever     INTEGER,
+    avg_playtime_two_weeks   INTEGER,
+    median_playtime_forever  INTEGER,
+    median_playtime_two_weeks INTEGER,
+    developers               TEXT,
+    publishers               TEXT,
+    categories               TEXT,
+    genres                   TEXT,
+    tags                     TEXT,
+    screenshots              TEXT,
+    movies                   TEXT
+);
+
+-- CHARGEMENT DES DONNÉES
+-- ============================================================
+-- 1. TABLE TEMPORAIRE DE STAGING
+-- ============================================================
+CREATE TEMP TABLE steam_games_staging (
+    app_id                    TEXT,
+    name                      TEXT,
+    release_date              TEXT,
+    estimated_owners          TEXT,
+    peak_ccu                  TEXT,
+    required_age              TEXT,
+    price                     TEXT,
+    discount                  TEXT,
+    dlc_count                 TEXT,
+    about_the_game            TEXT,
+    supported_languages       TEXT,
+    full_audio_languages      TEXT,
+    reviews                   TEXT,
+    header_image              TEXT,
+    website                   TEXT,
+    support_url               TEXT,
+    support_email             TEXT,
+    windows                   TEXT,
+    mac                       TEXT,
+    linux                     TEXT,
+    metacritic_score          TEXT,
+    metacritic_url            TEXT,
+    user_score                TEXT,
+    positive                  TEXT,
+    negative                  TEXT,
+    score_rank                TEXT,
+    achievements              TEXT,
+    recommendations           TEXT,
+    notes                     TEXT,
+    avg_playtime_forever      TEXT,
+    avg_playtime_two_weeks    TEXT,
+    median_playtime_forever   TEXT,
+    median_playtime_two_weeks TEXT,
+    developers                TEXT,
+    publishers                TEXT,
+    categories                TEXT,
+    genres                    TEXT,
+    tags                      TEXT,
+    screenshots               TEXT,
+    movies                    TEXT
+);
+
+-- ============================================================
+-- 2. IMPORT BRUT
+-- ============================================================
+COPY steam_games_staging
+FROM '/data/games.csv'
+WITH (FORMAT csv, HEADER true, ENCODING 'UTF8');
+
+-- ============================================================
+-- 3. INSERTION FINALE AVEC TRANSFORMATIONS
+-- ============================================================
+INSERT INTO steam_games (
+    app_id,
+    name,
+    release_date,
+    estimated_owners_min,
+    estimated_owners_max,
+    peak_ccu,
+    required_age,
+    price,
+    discount,
+    dlc_count,
+    about_the_game,
+    supported_languages,
+    full_audio_languages,
+    reviews,
+    header_image,
+    website,
+    support_url,
+    support_email,
+    windows,
+    mac,
+    linux,
+    metacritic_score,
+    metacritic_url,
+    user_score,
+    positive,
+    negative,
+    score_rank,
+    achievements,
+    recommendations,
+    notes,
+    avg_playtime_forever,
+    avg_playtime_two_weeks,
+    median_playtime_forever,
+    median_playtime_two_weeks,
+    developers,
+    publishers,
+    categories,
+    genres,
+    tags,
+    screenshots,
+    movies
+)
+SELECT
+    app_id::INTEGER,
+    name,
+    CASE
+        WHEN release_date = '' OR release_date IS NULL THEN NULL
+        ELSE TO_DATE(release_date, 'Mon DD, YYYY')
+    END,
+    NULLIF(TRIM(split_part(estimated_owners, '-', 1)), '')::INTEGER,
+    NULLIF(TRIM(split_part(estimated_owners, '-', 2)), '')::INTEGER,
+    NULLIF(peak_ccu,                  '')::INTEGER,
+    NULLIF(required_age,              '')::SMALLINT,
+    NULLIF(price,                     '')::FLOAT,
+    NULLIF(discount,                  '')::FLOAT,
+    NULLIF(dlc_count,                 '')::SMALLINT,
+    about_the_game,
+    supported_languages,
+    full_audio_languages,
+    reviews,
+    header_image,
+    website,
+    support_url,
+    support_email,
+    NULLIF(windows, '')::BOOLEAN,
+    NULLIF(mac,     '')::BOOLEAN,
+    NULLIF(linux,   '')::BOOLEAN,
+    NULLIF(metacritic_score,          '')::SMALLINT,
+    metacritic_url,
+    NULLIF(user_score,                '')::FLOAT,
+    NULLIF(positive,                  '')::INTEGER,
+    NULLIF(negative,                  '')::INTEGER,
+    NULLIF(score_rank,                '')::FLOAT,
+    NULLIF(achievements,              '')::INTEGER,
+    NULLIF(recommendations,           '')::INTEGER,
+    notes,
+    NULLIF(avg_playtime_forever,      '')::INTEGER,
+    NULLIF(avg_playtime_two_weeks,    '')::INTEGER,
+    NULLIF(median_playtime_forever,   '')::INTEGER,
+    NULLIF(median_playtime_two_weeks, '')::INTEGER,
+    developers,
+    publishers,
+    categories,
+    genres,
+    tags,
+    screenshots,
+    movies
+FROM steam_games_staging;
+
+-- ============================================================
+-- 4. NETTOYAGE
+-- ============================================================
+DROP TABLE steam_games_staging;
